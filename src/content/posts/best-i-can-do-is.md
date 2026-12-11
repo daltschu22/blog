@@ -1,5 +1,5 @@
 ---
-title: "Generating Pawn Stars on a DGX Spark"
+title: "Generating infinite Pawn Stars"
 description: "How I use Qwen, FLUX and MiniMax H3 to generate episodes for a 24/7 AI TV channel on a single GPU."
 date: 2026-12-11
 tags: [homelab, machine-learning, video]
