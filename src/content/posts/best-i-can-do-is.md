@@ -1,7 +1,8 @@
 ---
 title: "Generating infinite Pawn Stars"
-description: "How I use Qwen, FLUX and MiniMax H3 to generate episodes for a 24/7 AI TV channel on a single GPU."
+description: "How I use Qwen4, FLUX3-K and MiniMax H3 on a DGX Spark to turn a pawn shop negotiation into a TV episode."
 date: 2026-12-11
+updated: 2026-12-17
 tags: [homelab, machine-learning, video]
 draft: false
 ---
@@ -9,118 +10,127 @@ draft: false
 Here's how I put together a 24/7 AI-generated version of *Pawn Stars* at
 [besticandois.com](https://besticandois.com/).
 
-## Training a scriptwriter
+## Writing the script
 
-The first step is to train a language model to write a *Pawn Stars*
-script. Each episode of my show covers one deal, so I needed a way to
-pull individual negotiations out of the original episodes.
+The first step is to get a language model to write a complete pawn shop
+deal. I aim for 90 seconds to two minutes per episode, with enough time
+for the seller to tell the story of how they got the item before anyone
+starts talking about money.
 
-I used FFmpeg to extract the closed captions from 204 episodes. That gave
-me 112,571 lines of dialogue, each with a start and end time. I wrote a
-Python script that looks for gaps of at least 8.5 seconds between captions
-and phrases that suggest a new customer has walked in. It identified 1,043
-possible deals, 909 of which contained prices or negotiation language.
+To give the model a feel for how those conversations go, I use FFmpeg to
+pull the closed captions out of *Pawn Stars* episodes. A Python script
+splits each transcript into individual deals by looking for long gaps
+between captions and phrases that signal a new customer walking in.
 
-To teach the model how the people in the shop talk, I split 105 of those
-negotiations into pairs. The first few lines of dialogue serve as the
-prompt and the rest of the conversation is the response.
+I run Qwen4 in FP8 on an NVIDIA DGX Spark. For each new script, I give
+it two short excerpts from those negotiations, an outline and a list
+of items the shop has seen recently. Two out of every three scripts get
+an extra instruction to make the premise funny and play the deal straight.
 
-I also needed the model to break a conversation into shots. For that part
-of the training set, I used a language model to convert 192 transcripts
-into JSON scripts. I paired each script with a prompt describing the kind
-of deal to write.
+Qwen returns the script as a JSON document that doubles as a shot list.
+Each shot specifies who's speaking, what they say, where the camera is
+and what the person is doing. The script also includes visual descriptions
+of the guests and the item.
 
-I used those 297 examples to fine-tune Qwen3-14B on my NVIDIA DGX Spark.
-I trained a rank-32 LoRA for three passes through the dataset. LoRA keeps
-the original model weights fixed and saves the adjustments in a separate
-file I can load alongside the model.
+## Keeping the numbers straight
 
-## Writing new episodes
+I want Qwen to be able to rewrite a line without renegotiating the deal.
+I store the asking price, appraisal and final offer in separate fields.
+My Python code works out the intermediate bids. The shop can raise its
+bid up to the final offer, and the seller can come down from the asking
+price.
 
-The same transcripts give me a second way to generate scripts. For the
-episodes on the channel, I run Qwen4 in FP8 on the Spark. I pick two
-negotiations at random and include a short excerpt from each in the
-prompt. I ask Qwen4 to invent a new deal using the pacing and phrasing
-of those conversations.
+Each amount belongs to a specific speaker and line. When Qwen edits the
+dialogue, it puts `[PRICE]` where the dollar amount goes. Python fills
+in the number and uses the same value for the on-screen graphic.
 
-To make the script usable by the video renderer, I ask for an ordered
-list of shots in JSON. Each shot specifies who's speaking, where they
-are, how to frame the shot and what they say. I also ask for visual
-descriptions of the guests and the item so I can generate images of them.
+I also have Qwen read the dialogue without the camera directions. I ask
+whether someone listening could follow where the item came from, what
+each person wants and why the deal ends the way it does.
 
-I keep the asking price, appraisal and final offer in separate fields.
-That lets me check the negotiation in Python and use the same prices in
-the dialogue and the graphics.
+## Training the video model
 
-I write a batch of scripts to SQLite before switching the Spark over to
-image and video generation.
+To get the camerawork and lighting of *Pawn Stars*, I use a LoRA I
+trained for MiniMax H3. A LoRA is a small set of weight adjustments
+I can load alongside the base model. I train it in two stages.
 
-## Teaching the video model what the show looks like
+For the first stage, I use FFmpeg to find camera cuts and extract about
+five seconds of uninterrupted footage at a time. I give a vision model
+three frames from each clip and ask it to describe the shot and flag
+cutaways, archival photos and graphics.
 
-To get the same camerawork and lighting as *Pawn Stars*, I trained a
-second LoRA, this time for the MiniMax H3 video model.
+The training set contains 300 clips from 190 episodes. I use
+`musubi-tuner` to train on the video and captions for 600 steps.
+Leaving out the audio lets me use shots with music playing under the
+dialogue.
 
-I used FFmpeg's scene detection to find the camera cuts in the original
-episodes. Between those cuts I pulled out clips about five seconds long.
-I wanted continuous footage of people in the shop, so I used a vision
-model to filter out archival photos, cutaways and shots with graphics
-across the bottom.
+For the second stage, I use Demucs to separate the voices from the
+soundtrack. I transcribe the isolated speech with Whisper and compare
+it with the closed captions. I split the audio in half and compute a
+speaker embedding for each half. Comparing those two vectors helps me
+pick out clips where the same person is talking throughout.
 
-That left me with 51 clips from 19 episodes, about four and a half
-minutes of footage. I had the vision model describe the camera angle,
-lighting and people in each clip, then fed the clips and their captions
-into `musubi-tuner` to train the LoRA on video alone.
+I pair the isolated speech with the original video and add the spoken
+words to the description of each shot. I train the same LoRA for
+another 160 steps on 118 of these clips.
 
-## Giving each person a face and a voice
+## Rendering a conversation
 
-Before I can render a shot, I need a picture of the person speaking and
-a short recording of their voice.
+Once I have a batch of scripts saved in SQLite, I switch the Spark over
+to generating images and video. I render one shot at a time, so I need
+a way to keep the people and the item in the same places when the camera
+cuts back and forth.
 
-For the regular cast, I use the speaker labels and timestamps in the
-closed captions to find stretches where one person is talking. I extract
-a voice sample and still frames from that part of the episode. For new
-guests, I use FLUX3-K to generate portraits from the descriptions in the
-script and pick voice samples from the [LibriSpeech](https://www.openslr.org/12/)
-collection of audiobook recordings.
+I start by feeding the descriptions from the script into FLUX3-K to
+generate a portrait of each new guest and a close-up of the item. I
+combine those with stills of the shop and the regular cast to make a
+reference image for each camera setup. I reuse that image every time
+I cut back to the same speaker at the counter.
 
-I also use FLUX3-K to generate an image of the item. I combine the item,
-the people and stills of the shop to make a reference image for each
-speaker and camera setup. When the camera cuts back to the same person,
-I reuse the image to keep everything in place.
+I also need a short recording of each person's voice. For the regular
+cast, I use the speaker labels and timestamps in the closed captions to
+find stretches where one person is talking. For guests, I use samples
+from [LibriSpeech](https://www.openslr.org/12/), a collection of people
+reading audiobooks.
 
-## Rendering the dialogue
+I load MiniMax H3 Ref2VA Turbo and the LoRA into ComfyUI on the Spark.
+For each shot I give H3 the image, the voice sample and the scripted
+line. H3 generates the speech and video together at 928 × 512 and
+24 frames per second. For the regular cast I run a second pass that
+refines the audio while keeping the picture fixed.
 
-With the reference images ready, I load MiniMax H3 Ref2VA Turbo and the
-video LoRA into ComfyUI. I give H3 the image, the voice sample and the
-line of dialogue for each shot. It generates the speech and video together.
+H3 needs a frame count before I have any audio to measure. I count
+prices and dates the way you'd say them out loud and allow 3.25 words
+per second plus 0.35 seconds for a breath. I multiply that duration by
+24 and round to the nearest frame count H3 accepts, `17n + 5`.
 
-That means I have to decide how long the shot will run before I have any
-audio to measure. I estimate how many words the speaker will say, counting
-prices and dates the way you'd read them aloud. I allow 3.25 words per
-second plus 0.35 seconds for a breath.
+## Checking what the cast actually says
 
-I multiply that duration by 24 frames per second and round to the nearest
-frame count H3 accepts, `17n + 5`. I render all the shots at 928 × 512 in
-one ComfyUI session so the model stays in GPU memory between shots.
+The price on the screen comes straight from the script. To check the
+price the audience hears, I run Whisper on the CPU and give it the
+audio from each take without showing it the script.
+
+My Python code compares the transcript with the approved line. It
+allows small differences in phrasing, but the dollar amounts have to
+match.
+
+If the price is off, I spell it out in words and have H3 generate another
+take with the same voice and reference image. I allow up to three takes
+per shot.
 
 ## Putting it on the air
 
-Once I have all the clips, I use Pillow to draw the names and prices on
-transparent overlays. FFmpeg adds the overlays, encodes the shots as
-H.264 and joins them in script order. I keep the dialogue in lossless
-ALAC until I mix in the music, then encode the soundtrack as stereo AAC.
+Once I have the dialogue, I run the regular cast's lines through
+DeepFilterNet3 to remove background noise. I use Pillow to draw the
+names and prices and FFmpeg to overlay them and join the shots in
+script order. When I mix in the music, I use the dialogue to control
+a sidechain compressor so the music gets quieter while someone speaks.
 
 I send the finished MP4 to a separate server that broadcasts the channel
-using HTTP Live Streaming (HLS). I use four-second segments, so at 24 fps
-I place a keyframe every 96 frames across the full edit. That lets the
-server split the video into segments without encoding it again.
+using HTTP Live Streaming (HLS). I use four-second segments, so at
+24 fps I place a keyframe every 96 frames across the full edit. That
+lets the server split the video into segments without encoding it again.
 
-The server adds each new episode to the rotation and builds a rolling HLS
-playlist from the saved segments.
-
-## Render time
-
-I measured render times for 37 episodes totaling 81 minutes of TV. The
-Spark spent 24 hours and 28 minutes generating images and video. Assembling
-the MP4s took another 39 minutes. That's about 19 minutes of processing
-per minute of finished TV, excluding script generation.
+The server adds each new episode to the rotation while the Spark works
+on the next one. I cap the lineup at 81 episodes. Once it's full, each
+new episode replaces the oldest one.
