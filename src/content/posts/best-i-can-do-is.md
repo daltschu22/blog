@@ -103,7 +103,3 @@ I send the finished MP4 to a separate server that broadcasts the channel
 using HTTP Live Streaming (HLS). I use four-second segments, so at
 24 fps I place a keyframe every 96 frames across the full edit. That
 lets the server split the video into segments without encoding it again.
-
-The server adds each new episode to the rotation while the Spark works
-on the next one. I cap the lineup at 81 episodes. Once it's full, each
-new episode replaces the oldest one.
