@@ -2,7 +2,7 @@
 title: "Generating infinite Pawn Stars"
 description: "How I use Qwen4, FLUX3-K and MiniMax H3 on a DGX Spark to turn a pawn shop negotiation into a TV episode."
 date: 2026-12-11
-updated: 2026-12-17
+updated: 2026-12-18
 tags: [homelab, machine-learning, video]
 draft: false
 ---
@@ -31,22 +31,6 @@ Qwen returns the script as a JSON document that doubles as a shot list.
 Each shot specifies who's speaking, what they say, where the camera is
 and what the person is doing. The script also includes visual descriptions
 of the guests and the item.
-
-## Keeping the numbers straight
-
-I want Qwen to be able to rewrite a line without renegotiating the deal.
-I store the asking price, appraisal and final offer in separate fields.
-My Python code works out the intermediate bids. The shop can raise its
-bid up to the final offer, and the seller can come down from the asking
-price.
-
-Each amount belongs to a specific speaker and line. When Qwen edits the
-dialogue, it puts `[PRICE]` where the dollar amount goes. Python fills
-in the number and uses the same value for the on-screen graphic.
-
-I also have Qwen read the dialogue without the camera directions. I ask
-whether someone listening could follow where the item came from, what
-each person wants and why the deal ends the way it does.
 
 ## Training the video model
 
@@ -104,19 +88,8 @@ prices and dates the way you'd say them out loud and allow 3.25 words
 per second plus 0.35 seconds for a breath. I multiply that duration by
 24 and round to the nearest frame count H3 accepts, `17n + 5`.
 
-## Checking what the cast actually says
-
-The price on the screen comes straight from the script. To check the
-price the audience hears, I run Whisper on the CPU and give it the
-audio from each take without showing it the script.
-
-My Python code compares the transcript with the approved line. It
-allows small differences in phrasing, but the dollar amounts have to
-match.
-
-If the price is off, I spell it out in words and have H3 generate another
-take with the same voice and reference image. I allow up to three takes
-per shot.
+Before a shot goes into the edit, I use Whisper to transcribe the audio.
+If the dialogue strays from the script, I have H3 generate another take.
 
 ## Putting it on the air
 
