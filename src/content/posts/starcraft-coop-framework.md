@@ -1,58 +1,93 @@
 ---
 title: "Building a Co-op Framework for the Original StarCraft"
-description: "Play through StarCraft and Brood War with a friend, or turn your own maps into a campaign you can pick up together tomorrow."
+description: "How I linked StarCraft maps into two-player campaigns and why one Brood War mission has 21 different versions."
 date: 2026-12-29
 tags: [starcraft, gaming, software]
 draft: false
 project: "https://github.com/daltschu22/StarCraftCoopFramework"
 ---
 
-“One more mission?”
+I wrote a launcher for playing StarCraft campaigns with a friend. You
+open a private room, send your friend an invitation and the launcher handles
+switching maps after each mission. If you lose, you can retry in the same
+room. The host keeps the save, so you can pick up at the beginning of
+that mission later.
 
-For a co-op campaign, saying yes should be easy. You win a mission, read the next briefing together and hit Ready. If it’s getting late, you can call it a night and pick up at that same briefing tomorrow.
+[StarCraft Coop Framework](https://github.com/daltschu22/StarCraftCoopFramework)
+works with your own maps and all six of the original StarCraft and Brood War
+campaigns. For those six, I used the
+[co-op maps](https://www.moddb.com/mods/starcraft-coop-campaign) that
+R4Z0R84, TyrZ and Radio_Free_Zerg put together.
 
-That’s the experience I designed **StarCraft Coop Framework** around. I wanted anyone who makes StarCraft maps to be able to give two friends a whole campaign to play together.
+## Picking the next map
 
-## What a night of co-op looks like
+If you open the Brood War Zerg folder in the co-op map pack you'll find
+21 versions of the fourth mission, *The Liberation of Korhal*.
 
-One of you hosts a private room and sends the other an invitation. You each run StarCraft on your own PC. The launcher checks that you’ve both got the same mission, and once you’re both ready, the game starts.
+In the previous mission, *The Kel-Morian Combine*, you can infest up to
+five Terran Command Centers and take them with you to Korhal. In single
+player, StarCraft only needs to know how many you infested. In co-op it
+also matters who owns them.
 
-Say you spend half an hour building up an army, push into the enemy base and realize neither of you left anyone at home. You lose. You’re still in the same room, so you can talk through what went wrong and try again.
+If I infest two and my friend infests one, we need a different map than
+if I infest one and he infests two. Between the two of us there are 21
+ways to split up zero to five Command Centers.
 
-If you’d like a little breathing room, the host can switch to **Easy** for the retry on missions that offer it. You can go right back to **Regular** for the next one.
+The co-op map already figures this out at the end of *The Kel-Morian
+Combine*. I have the launcher check which of the 21 endings ran and record
+which map to load next.
 
-The host keeps the campaign save. When you come back another night, you resume at the start of the saved mission. If you’re halfway through a siege, you’ll want to finish it before signing off.
+## Testing the maps
 
-## Give your maps a second act
+I didn't want to get 45 minutes into a mission with a friend and find out
+a trigger was broken. I ran two copies of StarCraft on the same PC and
+automated parts of the missions so I could replay the same sequence of
+events in both games.
 
-Imagine you’ve made a map where two players have to evacuate a colony. You’ve got a great idea for a follow-up mission aboard the rescue ship. What if the friends who just barely got those colonists out could go straight into defending them in orbit?
+One of the stranger results came from *Homeland*, the seventh Protoss
+mission. I got a victory screen in one copy of StarCraft and a defeat
+screen in the other.
 
-You can build both missions in your usual StarCraft editor. Start with two allied human players and give them objectives they can complete together. For a simple campaign, number the maps in the order you want people to play them and share the folder with your friend.
+When the last enemy Nexus fell, the map checked whether the first player
+should retreat, set the flag for the retreat, then checked the second
+player. By the time it got back around to the first player, the second
+player had a 25-frame head start on the ending.
 
-You can also write a briefing for each mission, offer an easier version or give the campaign more than one route. The optional map kit helps you check the maps and the ZIP you’re about to share. Players only need your campaign, the launcher and StarCraft.
+I moved the check for the last Nexus ahead of both players' retreat
+triggers and ran it again. Both players won on the same frame and the
+launcher loaded the next mission.
 
-## Six campaigns you can play together
+The launcher makes [these fixes](https://github.com/daltschu22/StarCraftCoopFramework/blob/main/SINGLE-PLAYER.md#what-the-launcher-fixes)
+on a temporary copy of the map. Your original files stay intact.
 
-If you’d rather get straight to defending Mar Sara, the framework supports all six StarCraft and Brood War campaigns through the community’s [StarCraft & Brood War Co-op Campaign](https://www.moddb.com/mods/starcraft-coop-campaign).
+## Playing your own maps
 
-**R4Z0R84, TyrZ and Radio_Free_Zerg** spent years figuring out how to divide armies, rework objectives and tune encounters so both players have something interesting to do. I’m grateful for how much care they put into giving us a way to share these missions with a friend.
+For a simple campaign, put your two-player maps in a folder and number
+them in the order you want to play them. You can also add a
+`campaign.json` file to write briefings, set up alternate routes or
+include an easier version of a mission.
 
-I wanted to keep the little moments I remember from playing solo, too. On supported missions, you can both opt in to the original camera moves that pull your attention across the map when something important happens.
+You both need the same maps, the launcher and StarCraft installed through
+Battle.net. The free version works. I built the launcher around
+[ShieldBattery](https://github.com/ShieldBattery/ShieldBattery). Both PCs
+need to be on the same LAN or private VPN.
 
-Easy mode can ease up on enemy attacks, thin out defenses or give you more minerals and gas to work with, depending on the mission. **TheHuntress** and **Smackstar** helped shape those choices through their work on [BALANCED](https://www.moddb.com/mods/starcraft-coop-campaign/addons/starcraft-co-op-campaign-balanced) and [Even Easier Mode](https://www.moddb.com/mods/starcraft-coop-campaign/addons/starcraft-co-op-campaign-even-easier-mode). The same co-op map pack covers both difficulties.
+## Playing the original campaigns
 
-## When only one of you wins
+For the six StarCraft and Brood War campaigns you'll both need the [campaign ZIP from ModDB](https://www.moddb.com/mods/starcraft-coop-campaign/downloads/coopcampaign-v1-2-3-bug-fix-update).
+The host can switch between Regular and Easy before each mission, even
+on a retry. Regular uses the map authors' difficulty. On Easy, some enemy bases start
+with damaged defenses and some of the mineral patches and geysers near
+your base have more resources. On most maps the computer also runs an
+easier AI.
 
-During testing, we found a particularly strange way to end the seventh Protoss mission. Both players were in the same battle. One got a victory screen. The other lost.
+I borrowed ideas from TheHuntress's [BALANCED](https://www.moddb.com/mods/starcraft-coop-campaign/addons/starcraft-co-op-campaign-balanced)
+and Smackstar's [Even Easier Mode](https://www.moddb.com/mods/starcraft-coop-campaign/addons/starcraft-co-op-campaign-even-easier-mode).
+You don't need to download either add-on.
 
-The trouble came when the last enemy Nexus fell. One player started the scripted retreat about a second later than the other. That tiny gap was enough to give them different endings.
+Thanks to R4Z0R84, TyrZ and Radio_Free_Zerg for the years they put into
+these maps. I especially appreciate whoever sat down and made 21 versions
+of Korhal.
 
-The fix checks the last Nexus before either player starts the retreat. When we played that sequence again, both players saw the retreat at the same time, won together and went straight into the next mission. The launcher applies the fix to a temporary copy, so your downloaded maps stay intact.
-
-That’s the kind of thing I want to catch before anyone spends their evening playing through a mission. Testing includes running two copies of StarCraft on one PC and playing out specific moments like that retreat. There’s still more to check on separate PCs, especially how the difficulty feels with two people making decisions on the fly.
-
-## Play with a friend
-
-You’ll each need a 64-bit Windows PC, StarCraft installed through Battle.net and a shared home network or private VPN. The free StarCraft client works. If you’re playing the six campaigns, you’ll both need the [co-op map pack from ModDB](https://www.moddb.com/mods/starcraft-coop-campaign/downloads/coopcampaign-v1-2-3-bug-fix-update). You can skip that download for your own maps.
-
-The [project on GitHub](https://github.com/daltschu22/StarCraftCoopFramework) has setup instructions for players and a guide for map makers. The framework is a free, unofficial project built on [ShieldBattery](https://github.com/ShieldBattery/ShieldBattery). Thanks to everyone there who made it possible to bring two players into the same game.
+The [source and setup instructions](https://github.com/daltschu22/StarCraftCoopFramework)
+are on GitHub.
