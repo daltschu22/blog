@@ -36,6 +36,11 @@ and license are distributed with the site in
 
 ## Post images
 
+`public/images/best-i-can-do-is/gold-and-aluminum-pawn.webp` is the
+[channel poster](https://besticandois.com/static/vegas.webp) from
+[Best I Can Do Is](https://besticandois.com/). The original WebP contains
+no embedded metadata.
+
 `public/images/hummingbird-project/phone-scene.jpg` is a still from
 *The Hummingbird Project* (2018), sourced from the thumbnail of the
 [clip discussed in the post](https://www.youtube.com/watch?v=tOLr1pkdr9Q).

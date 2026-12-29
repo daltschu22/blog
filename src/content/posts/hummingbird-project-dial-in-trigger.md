@@ -11,7 +11,7 @@ imageHeight: 720
 ---
 
 I've been obsessed with [this scene](https://www.youtube.com/watch?v=tOLr1pkdr9Q)
-in the 2018 movie *The Hummingbird Project* for a long time. Dial a phone number,
+in the 2018 movie *The Hummingbird Project* for a while. Dial a phone number,
 punch in a code, and execute a script on your server. Very cool.
 
 I wanted to replicate this myself. Here's how I did it.

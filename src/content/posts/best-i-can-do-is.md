@@ -5,6 +5,10 @@ date: 2026-12-11
 updated: 2026-12-18
 tags: [homelab, machine-learning, video]
 draft: false
+image: "images/best-i-can-do-is/gold-and-aluminum-pawn.webp"
+imageAlt: "The neon Gold & Aluminum Pawn sign against the Las Vegas skyline at sunset"
+imageWidth: 1672
+imageHeight: 941
 ---
 
 Here's how I put together a 24/7 AI-generated version of *Pawn Stars* at
