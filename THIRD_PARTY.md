@@ -52,3 +52,9 @@ from *The Talking Thermos*, an AI-generated episode of
 The image illustrates the scene discussed in the article. It is third-party
 film imagery and is not covered by the theme's MIT license. Metadata was
 checked and stripped where present; the image was not cropped or recompressed.
+
+`public/images/starcraft/four-rivers-512.png` is a screenshot of Blizzard
+Entertainment's *StarCraft: Remastered* running the
+[Four Rivers map](https://github.com/daltschu22/StarCraftModFramework/blob/main/investigation/large-maps/CLIENT.md#native-melee).
+The screenshot retains the full game window and original pixels. Embedded
+metadata was removed. The game artwork belongs to Blizzard Entertainment.
