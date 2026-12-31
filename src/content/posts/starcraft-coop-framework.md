@@ -154,7 +154,18 @@ the ending, the launcher leaves the save alone.
 
 ## Testing the whole thing
 
-A particularly good test of the framework is a campaign I didn't write.
+I use Lua to build testing tools right into the game. To try out
+Legolas’s Twelve Arrows in *Helm’s Deep*, I can put a dozen Uruk
+warriors in front of him without waiting for the siege to start.
+
+<figure>
+  <a href="/images/starcraft/helms-deep-sandbox.png">
+    <img src="/images/starcraft/helms-deep-sandbox.png" width="1580" height="957" loading="lazy" alt="A battering ram and troops in the courtyard at Helm’s Deep, with hero abilities on the left and unit placement controls across the top." />
+  </a>
+  <figcaption>The Helm’s Deep solo sandbox. The top row lets me place troops on either side, clear the attackers and reset hero abilities without restarting the map.</figcaption>
+</figure>
+
+To test how the launcher handles a full campaign, I use one I didn't write.
 
 R4Z0R84, TyrZ and Radio_Free_Zerg made [two-player versions of all six
 StarCraft and Brood War campaigns](https://www.moddb.com/mods/starcraft-coop-campaign).

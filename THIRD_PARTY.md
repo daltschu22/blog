@@ -58,3 +58,8 @@ Entertainment's *StarCraft: Remastered* running the
 [Four Rivers map](https://github.com/daltschu22/StarCraftModFramework/blob/main/investigation/large-maps/CLIENT.md#native-melee).
 The screenshot retains the full game window and original pixels. Embedded
 metadata was removed. The game artwork belongs to Blizzard Entertainment.
+
+`public/images/starcraft/helms-deep-sandbox.png` shows the Helm’s Deep solo
+sandbox running in *StarCraft: Remastered*. The screenshot retains the
+full game window and original pixels. Embedded metadata was removed.
+The game and mod artwork belong to their respective owners.

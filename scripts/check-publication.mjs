@@ -12,6 +12,7 @@ const approvedPhotos = {
   'public/images/solarcity/original-solarcity-collector.jpg': 'b7e5a39567b5ceefb6b18b45c4f061c2055a67c325d438450137a3a055e81254',
   'public/images/solarcity/original-solarcity-collector-wide.jpg': '0c6f634a149c819f26cfa21735a5f55827c2016b42c170e0153a660ed9502c0b',
   'public/images/starcraft/four-rivers-512.png': '324860cee36822f55ad8fe81d261fe113a84f93e76d4534d350fd903c460efb5',
+  'public/images/starcraft/helms-deep-sandbox.png': 'a4b3571e2c963ce44f7037860992efbc3ff5aeb1cf642fd13befc6a5722a9fb6',
 };
 const rules = [
   ['private home path', /\/home\/[a-zA-Z0-9_-]+\//],
