@@ -12,16 +12,8 @@ imageWidth: 1672
 imageHeight: 941
 ---
 
-Marvin wants $450 for a thermos that tells you the time and temperature.
-Brick, the owner of the pawn shop, is worried about what happens if the
-voice module dies.
-
-> No voice module, no market. It's a paperweight without it. I'm taking a risk here.
-
-I'd argue it's still a thermos.
-
 I run a 24/7 AI-generated version of *Pawn Stars* at
-[besticandois.com](https://besticandois.com/). For this episode, *The Talking
+[besticandois.com](https://besticandois.com/). For one episode, *The Talking
 Thermos*, my NVIDIA DGX Spark spent **53 minutes rendering 19 shots**.
 The whole thing runs just over two minutes.
 
