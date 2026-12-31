@@ -108,6 +108,13 @@ does extra damage and can briefly delay the tank's return fire. You
 can also call in artillery from a custom panel in the game. Check the
 weather first. Heavy rain spreads the shells over a wider area.
 
+<figure id="operation-iron-front">
+  <a href="/images/starcraft/iron-front-doctrines.png">
+    <img src="/images/starcraft/iron-front-doctrines.png" width="1580" height="957" loading="lazy" alt="Operation: Iron Front’s doctrine menu offers Armored Blitz, Siege Artillery and Airborne Assault above the Allied base." />
+  </a>
+  <figcaption>We built Iron Front’s doctrine menu in Lua. If I pick Siege Artillery, each barrage fires four extra shells and they land closer together.</figcaption>
+</figure>
+
 Deciding where to draw the line was one of the more interesting parts
 of writing the API. StarCraft already knows where a unit is, which way
 it's facing and what just hit it. My job was to get that information

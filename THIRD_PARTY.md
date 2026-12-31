@@ -63,3 +63,8 @@ metadata was removed. The game artwork belongs to Blizzard Entertainment.
 sandbox running in *StarCraft: Remastered*. The screenshot retains the
 full game window and original pixels. Embedded metadata was removed.
 The game and mod artwork belong to their respective owners.
+
+`public/images/starcraft/iron-front-doctrines.png` shows the doctrine menu
+in *Operation: Iron Front* running in *StarCraft: Remastered*. The screenshot
+retains the full game window and original pixels. Embedded metadata was
+removed. The game and mod artwork belong to their respective owners.
