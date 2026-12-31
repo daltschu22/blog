@@ -1,6 +1,7 @@
 ---
 title: "Give your server a phone number"
 date: 2026-10-07
+updated: 2026-12-31
 tags: [homelab, twilio, automation]
 draft: false
 project: "https://github.com/daltschu22/dial-in-trigger"
@@ -21,9 +22,8 @@ When someone calls, Twilio sends a request to the app's `/voice` endpoint.
 
 ## Answering the call
 
-Twilio calls these instructions TwiML. They're XML, and this flow only needs a
-few lines: play the beep, collect the digits, and send them to `/activate` when
-the caller presses pound.
+The app answers with a few lines of XML that Twilio calls TwiML. They tell
+Twilio to play the beep, collect the digits and send them to `/activate`.
 
 ```xml
 <Response>
@@ -31,6 +31,7 @@ the caller presses pound.
           action="https://example.com/activate?nonce=SESSION_TOKEN"
           method="POST"
           finishOnKey="#"
+          actionOnEmptyResult="true"
           timeout="10">
     <Play>https://example.com/greeting</Play>
   </Gather>
@@ -38,48 +39,92 @@ the caller presses pound.
 </Response>
 ```
 
-`example.com` would be your own app or server. The app generates a new
-session token for each call and puts it in the callback URL.
+`example.com` would be your own server. The app generates a new session
+token for each call and puts it in the callback URL as `nonce`.
 
 `Play` fetches the greeting audio. I used the beep from the
 [official Asterisk sound pack](https://downloads.asterisk.org/pub/telephony/sounds/).
 `Gather` listens for keypad input, with up to ten seconds between digits. The
-pound key submits immediately; otherwise, the timeout submits whatever was entered.
+pound key submits immediately. Otherwise, the timeout submits whatever was
+entered, even if I didn't press a key.
 
-The `/activate` endpoint checks the submitted code. A match queues the script
-and tells Twilio to say “Command accepted.” An incorrect code ends the call.
+## Checking the code
+
+The app uses Twilio's SDK and my account's Auth Token to
+[check the signature](https://www.twilio.com/docs/usage/webhooks/webhooks-security)
+on both webhooks. It also checks the account SID and destination number and
+limits how many calls can try a code in a five-minute window.
+
+Twilio sends the keys I pressed in a form field called `Digits`. The
+[`/activate` handler][activate] compares them with the code I set. It passes
+the result of that comparison to `store.activate`, so the digits themselves
+never go into the database.
+
+```python
+digits = request.form.get("Digits", "")
+matches = hmac.compare_digest(digits.encode(), config.code.encode())
+result = store.activate(
+    request.form["CallSid"], request.form["From"], nonce, matches
+)
+```
+
+If the app queues the job but Twilio misses the response, a second request
+could start the script all over again. To prevent that, [`store.activate`][store]
+looks up the call by its ID (`CallSid`), checks the caller and session token,
+then returns any decision it already made for that call.
+
+```python
+if call["outcome"] != "open":
+    return call["outcome"]
+```
+
+When the app accepts a code, it queues the job and saves `accepted` in the
+same SQLite transaction. A retry gets the same answer without queuing another
+job. The app remembers `denied` too, so if I punch in the wrong code, I have
+to call back.
 
 ## Running the script
 
 I deploy the app through Coolify, with Terraform managing the application and
 its environment variables.
 
-The Python app runs in two containers. One serves the webhooks and writes
-jobs to a SQLite database. The other is a worker that reads the queue and
-executes a configured script. The script is mounted into the worker container,
-which runs it and records the exit status.
+Cloudflare Tunnel routes the webhooks to one container. A second container
+runs a worker that reads the SQLite queue and has no public endpoint. As soon
+as the job is queued, I hear “Command accepted.” I can hang up while the
+worker runs the script and records its exit status.
 
-This keeps the call responsive even if the script takes a while. “Command
-accepted” confirms that the job was queued. Completion is recorded separately.
+I mount the script in the worker container and set its path with
+`TRIGGER_SCRIPT`. The [worker] runs that file directly. The only thing
+from the call that reaches the script is the call ID.
 
-Cloudflare Tunnel routes incoming requests to the web app. The worker
-has no public endpoint.
+```python
+env = {
+    "PATH": "/usr/local/bin:/usr/bin:/bin",
+    "LANG": "C.UTF-8",
+    "HOME": pwd.getpwuid(os.getuid()).pw_dir,
+    "DIAL_IN_STATE_DIR": str(config.state),
+    "TRIGGER_CALL_SID": sid,
+}
+process = subprocess.Popen(
+    [str(config.script)], cwd=config.script.parent, env=env,
+    stdin=subprocess.DEVNULL, start_new_session=True,
+)
+```
 
-## Checking requests
+For testing, I used this [demo script][demo]. It writes one line per run
+with the time, call ID and hostname.
 
-Before processing a call webhook, the app verifies its signature using Twilio's
-SDK and the account's Auth Token. It also checks the account SID and destination
-number. The keypad code then determines whether to queue the script.
-[Twilio's webhook security documentation](https://www.twilio.com/docs/usage/webhooks/webhooks-security)
-covers the signature check.
+```sh
+#!/bin/sh
+set -eu
+printf '%s call=%s host=%s\n' "$(date -u +%FT%TZ)" \
+    "$TRIGGER_CALL_SID" "$(hostname)" >> "$DIAL_IN_STATE_DIR/demo-runs.log"
+printf 'Demo script ran on %s\n' "$(hostname)"
+```
 
-Each call gets one code attempt, and the app limits how many calls can try in
-a five-minute window. Jobs are tracked by call ID so repeated callbacks don't
-execute the same command twice. The worker runs a fixed script path; keypad
-input is never treated as a shell command.
-
-For testing, I used a script that writes a log entry. Calling the number and
-entering the code produced the entry and a successful exit status.
+After I called the number and entered the code, I could match the call ID
+in `demo-runs.log` to the job in SQLite and see that the script exited
+successfully.
 
 ## What could you do with it?
 
@@ -95,3 +140,8 @@ The code and setup instructions are in
 [dial-in-trigger](https://github.com/daltschu22/dial-in-trigger).
 
 Just don't point the finger at me if you get busted in jail doing this!
+
+[activate]: https://github.com/daltschu22/dial-in-trigger/blob/c55a2f4d46619854d846cfc595b11f47c5fd8fcf/dial_in_trigger/web.py#L83-L96
+[store]: https://github.com/daltschu22/dial-in-trigger/blob/c55a2f4d46619854d846cfc595b11f47c5fd8fcf/dial_in_trigger/store.py#L73-L92
+[worker]: https://github.com/daltschu22/dial-in-trigger/blob/c55a2f4d46619854d846cfc595b11f47c5fd8fcf/dial_in_trigger/worker.py#L45-L75
+[demo]: https://github.com/daltschu22/dial-in-trigger/blob/c55a2f4d46619854d846cfc595b11f47c5fd8fcf/scripts/demo.sh
