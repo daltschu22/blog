@@ -1,6 +1,6 @@
 ---
 title: "Building a Modding Framework for StarCraft and Brood War"
-description: "How I built the tools to write, package and play StarCraft mods, from the map editor to a private co-op game."
+description: "How I built the tools to make and play StarCraft mods, and how we used them to put siege ladders and directional tank armor into Brood War."
 date: 2026-12-29
 updated: 2026-12-31
 tags: [starcraft, gaming, software]
@@ -60,17 +60,59 @@ For that I wrote a [file handler](https://github.com/daltschu22/StarCraftModFram
 that looks up the requested filename in the mod. If there's a match,
 StarCraft gets the mod's copy. Everything else loads as usual. I can
 switch mods by opening a different folder and leave the game installation
-alone. I also use the client for changes to the engine itself, including
-extended camera zoom and experimental support for maps up to 512 × 512
-tiles.
+alone.
+
+The client also lets me change parts of the engine. The map pictured
+above uses [experimental support for 512 × 512 tiles](https://github.com/daltschu22/StarCraftModFramework/blob/main/investigation/large-maps/CLIENT.md#native-melee).
+I can [zoom out](https://github.com/daltschu22/StarCraftModFramework/blob/main/PLAY.md#camera-controls)
+to watch two fights at once while my friend stays zoomed in. Fog of war
+still applies.
 
 I embedded Lua 5.4 in the game client to let authors write their own rules.
-Scripts can read what's happening in the simulation, control units,
-change how combat works and draw their own interfaces. The game and
-the Map Kit share the Rust implementation of the [scripting API](https://github.com/daltschu22/StarCraftModFramework/tree/main/custom/scripting).
-That means I can run a script
-against a set of test units and preview the interface without starting
-StarCraft every time I edit a file.
+Scripts can control units, change how combat works and draw custom
+interfaces. They can also play voice lines, animate portraits and draw
+markers that follow units around the map as you scroll and zoom.
+
+The game and the Map Kit share the Rust implementation of the
+[scripting API](https://github.com/daltschu22/StarCraftModFramework/tree/main/custom/scripting).
+That lets me run a script against a set of test units and
+[preview either player's interface](https://github.com/daltschu22/StarCraftModFramework/blob/main/custom/scripting/QUICKSTART.md#preview-a-player-specific-briefing)
+without starting StarCraft every time I edit a file.
+
+## Two mods we've built with it
+
+In *Morrowgate: One Long Night*, a friend and I have to hold a fortress
+until the great bell rings at sunrise. I defend the main gate and the
+belfry. He has the cavalry and the eastern end of the wall. The army
+outside the walls brings ladders.
+
+How do you get a soldier up a ladder in StarCraft?
+
+As far as StarCraft's pathfinding is concerned, he's standing at the
+foot of the wall. Our Lua script plays his climbing animation and
+[lifts his sprite](https://github.com/daltschu22/StarCraftModFramework/blob/main/custom/scripting/README.md#change-a-pose)
+a little each frame. When he reaches the top, the script finds a spot
+on the wall, moves the actual unit there and lets him fight. The soldiers
+climb two abreast. Break the ladder halfway through and both fall.
+
+For *Operation: Iron Front*, we replaced the Terran units, right down
+to the portraits, command buttons and voices coming over the radio.
+You fight the computer or another player for control of seven sectors
+of a World War II battlefield. If there's a heavy tank guarding the
+rail depot, it's worth sending somebody around behind it.
+
+The framework lets Lua [react to a weapon hit](https://github.com/daltschu22/StarCraftModFramework/blob/main/custom/scripting/README.md#react-to-weapon-hits).
+Iron Front compares the shooter's position with the direction the tank
+is facing. The front armor absorbs part of the damage. A hit from behind
+does extra damage and can briefly delay the tank's return fire. You
+can also call in artillery from a custom panel in the game. Check the
+weather first. Heavy rain spreads the shells over a wider area.
+
+Deciding where to draw the line was one of the more interesting parts
+of writing the API. StarCraft already knows where a unit is, which way
+it's facing and what just hit it. My job was to get that information
+into Lua and give the mod author enough control to decide what happens
+next.
 
 ## Where the campaign lives
 
@@ -86,12 +128,24 @@ we start, the launchers check that we have the same mod and agree on the
 map, player assignments, briefing and difficulty. Once we both click
 Ready, each PC starts a fresh copy of StarCraft.
 
-Once we're playing, each PC runs the simulation and the mod's scripts.
-That makes something as simple as adding a button to the screen a
-multiplayer problem. I can draw a button that only my friend sees, but
-if clicking it changes the game, my PC needs to know about it too. I
-send the click through StarCraft's turn system so both copies of the
-script get the same input at the same point in the game.
+Each PC runs the simulation and the mod's scripts. That makes something
+as simple as adding a button to the screen a multiplayer problem.
+
+In Morrowgate, my friend gets a button to send his riders into
+formation. I get one to move my siege engines. When he clicks his
+button and picks a spot on the map, both games need to know exactly
+where the riders are going and when to send them. I put the
+[order and the coordinates](https://github.com/daltschu22/StarCraftModFramework/blob/main/custom/scripting/README.md#choose-a-map-point)
+through StarCraft's turn system so both copies of the script get them
+on the same frame.
+
+A night in Morrowgate takes about 70 minutes. I'd hate to lose the
+whole evening to a dropped connection ten minutes before dawn. The
+framework lets a mod [save partway through a mission](https://github.com/daltschu22/StarCraftModFramework/blob/main/custom/scripting/README.md#resume-a-mission-from-a-summary).
+Between assaults, Morrowgate records the time of night, the next attack,
+both players' supplies and the surviving troops, 16 units per frame.
+When the host picks **Continue from autosave**, the script uses that
+information to rebuild the siege in a fresh game.
 
 At the end of the mission the launchers compare what happened. If we
 won, the host saves the next mission along with any decisions the mod
